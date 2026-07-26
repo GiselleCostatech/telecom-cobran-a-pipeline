@@ -2,13 +2,17 @@
 
 Pipeline de dados que detecta, antes da fatura sair, cobrança de serviço não contratado ou com tarifa fora do catálogo. Construído em DuckDB + dbt + Airflow + Great Expectations.
 
+> Projeto pessoal de portfólio, inspirado em um caso público do setor de telecom.
+> Não afiliado, contratado ou patrocinado por nenhuma operadora. As opiniões e
+> interpretações técnicas são minhas.
+
 ## Por que esse projeto existe
 
-Em março de 2026 a Anatel absolveu a TIM de multa por **cobrança indevida de R$ 60 milhões no 4G praticada por 5 anos** ([Convergência Digital](https://convergenciadigital.com.br/telecom/anatel-perdoa-cobranca-indevida-da-tim-que-gerou-receitas-de-r-60-milhoes-no-4g/)). O cenário do setor é pior: a Anatel acumulava **mais de 900 mil queixas por cobrança indevida** em telecom, boa parte por "fatura difícil de decifrar" ([O Globo](https://oglobo.globo.com/economia/defesa-do-consumidor/anatel-tem-mais-de-900-mil-queixas-por-cobranca-indevida-em-servicos-de-telecomunicacoes-22172787)). E as reclamações totais subiram 6,91% em 2025, com o pós-pago puxando a alta ([Teletime](https://teletime.com.br/19/03/2026/reclamacoes-anatel-2025/)).
+Em março de 2026 a Anatel absolveu a TIM de multa por cobrança indevida de R$ 60 milhões no 4G praticada por 5 anos (Convergência Digital). O cenário do setor é pior: a Anatel acumulava mais de 900 mil queixas por cobrança indevida em telecom, boa parte por "fatura difícil de decifrar" (O Globo). E as reclamações totais subiram 6,91% em 2025, com o pós-pago puxando a alta (Teletime).
 
-Esse tipo de erro não é "SAC lento". É **dado de uso mal processado**: o CDR passa por parser → rating → fatura, e se ninguém valida se o serviço foi contratado ou se a tarifa está no catálogo, a cobrança sai errada em escala. Foi o que aconteceu na TIM.
+Esse tipo de erro não é "SAC lento". É dado de uso mal processado: o CDR passa por parser → rating → fatura, e se ninguém valida se o serviço foi contratado ou se a tarifa está no catálogo, a cobrança sai errada em escala. É o padrão típico por trás de casos como o da TIM (fonte: Convergência Digital, abaixo) — a causa técnica específica não foi divulgada publicamente, mas o resultado (cobrança em massa não revertida por anos) é consistente com falha de validação nessa camada.
 
-O que resolve não é IA nem chatbot. É **governança de dados na camada de engenharia**: catalogar o CDR, cruzar com o contrato e o catálogo de tarifas, e bloquear a fatura quando o risco existe.
+O que resolve não é IA nem chatbot. É governança de dados na camada de engenharia: catalogar o CDR, cruzar com o contrato e o catálogo de tarifas, e bloquear a fatura quando o risco existe.
 
 ## Como esse pipeline resolve
 
@@ -23,7 +27,7 @@ mart_risco_cobranca (Gold)  ── soma value_at_risk, decide BLOQUEAR_FATURAMEN
 mart_churn_risk (Gold)      ── liga risco de cobranca ao sinal de churn
 ```
 
-A diferença do caso TIM: aqui o CDR **não vira fatura sozinho**. Ele passa por um `LEFT JOIN` com a base de contratos e com o catálogo de tarifas. Se o serviço não foi contratado, ou a tarifa está fora da faixa, o registro recebe flag de risco e o mart decide `BLOQUEAR_FATURAMENTO`. Nada de R$ 60 mi por 5 anos sem ninguém ver.
+A diferença do caso TIM: aqui o CDR não vira fatura sozinho. Ele passa por um `LEFT JOIN` com a base de contratos e com o catálogo de tarifas. Se o serviço não foi contratado, ou a tarifa está fora da faixa, o registro recebe flag de risco e o mart decide `BLOQUEAR_FATURAMENTO`. Nada de R$ 60 mi por 5 anos sem ninguém ver.
 
 ## Como rodar
 
@@ -35,25 +39,25 @@ python tests/quality_cdr.py # valida antes de subir
 cd dbt && dbt deps && dbt run && dbt test
 ```
 
-O `dbt run` cria `mart_risco_cobranca` e `mart_churn_risk` no `telecom.duckdb`.
-O Airflow (`dags/cobranca_pipeline_dag.py`) orquestra os mesmos passos em produção, com o quality check como gate.
+O `dbt run` cria `mart_risco_cobranca` e `mart_churn_risk` no `telecom.duckdb`. O Airflow (`dags/cobranca_pipeline_dag.py`) orquestra os mesmos passos em produção, com o quality check como gate.
 
 ## O que ele entrega (Gold)
 
-- `mart_risco_cobranca`: por MSISDN, total de CDRs em risco, valor em risco (R$) e a decisão `BLOQUEAR_FATURAMENTO` / `OK`.
-- `mart_churn_risk`: cruza o risco de cobrança com os atributos de churn (Telco Customer Churn, Kaggle) e classifica `ALTO` / `MEDIO` / `BAIXO`.
+- **mart_risco_cobranca**: por MSISDN, total de CDRs em risco, valor em risco (R$) e a decisão `BLOQUEAR_FATURAMENTO` / `OK`.
+- **mart_churn_risk**: cruza o risco de cobrança com os atributos de churn (Telco Customer Churn, Kaggle) e classifica `ALTO` / `MEDIO` / `BAIXO`.
 
 ## Dados
 
-Os dados são **sintéticos** (não há CDR aberto de operadora real por sigilo). Usei dois datasets públicos como proxy:
-- CDR sintético com casos de risco injetados ([Telecom-CDR-Dataset, GitHub](https://github.com/jamesrawlins1000/Telecom-CDR-Dataset-)).
-- Clientes/churn ([Telco Customer Churn, Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)).
+Os dados são sintéticos (não há CDR aberto de operadora real por sigilo). Usei dois datasets públicos como proxy:
+
+- CDR sintético com casos de risco injetados (Telecom-CDR-Dataset, GitHub).
+- Clientes/churn (Telco Customer Churn, Kaggle).
 
 O código é agnóstico à origem: em produção, `src/ingest.py` lê o parser real e `profiles.yml` aponta para Postgres/BigQuery.
 
 ## Resultado esperado no demo
 
-O CDR de risco 1 (VOICE cobrado p/ quem só tem DATA) e o risco 2 (tarifa R$ 80 fora do teto) aparecem no mart com `decision = BLOQUEAR_FATURAMENTO` e `value_at_risk_brl > 0`. É exatamente o que a TIM não tinha visibilidade para pegar.
+O CDR de risco 1 (VOICE cobrado p/ quem só tem DATA) e o risco 2 (tarifa R$ 80 fora do teto) aparecem no mart com `decision = BLOQUEAR_FATURAMENTO` e `value_at_risk_brl > 0`. É exatamente o tipo de inconsistência que esse tipo de falha, sem uma trava automática, deixa passar por anos.
 
 ## Fontes
 
