@@ -1,0 +1,14 @@
+version: 2
+
+sources:
+  - name: bronze
+    description: "Camada Bronze - dados brutos ingeridos do CDR e tabelas de referência (catálogo de tarifas, contratos, clientes)."
+    tables:
+      - name: raw_cdr
+        description: "CDR bruto (registro de uso) vindo do parser de rede."
+      - name: dim_customer
+        description: "Clientes e atributos de churn (origem: Telco Customer Churn - Kaggle)."
+      - name: contracted_services
+        description: "Serviços efetivamente contratados por MSISDN (base de contrato)."
+      - name: tarif_catalog
+        description: "Catálogo de tarifas válidas por tipo de serviço e faixa de valor."

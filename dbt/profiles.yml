@@ -1,0 +1,13 @@
+# Perfil dbt para DuckDB (local, zero-infra).
+# Em produção troca o 'path' por um Postgres/BigQuery e ajusta as credenciais.
+telecom_cobranca:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "telecom.duckdb"
+      threads: 2
+      extensions:
+        - httpfs
+      # O dbt cria as tabelas Bronze via src/ingest.py antes de rodar as models.
+      # Se quiser que o dbt crie o banco do zero, deixe o path apontando pra um .duckdb novo.
