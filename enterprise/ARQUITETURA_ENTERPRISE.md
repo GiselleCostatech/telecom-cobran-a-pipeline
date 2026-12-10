@@ -20,7 +20,7 @@ A PoC provou o conceito (CDR -> LEFT JOIN contrato/tarifa -> BLOQUEAR_FATURAMENT
 ## 3. Casos de borda modelados (SILVER, PySpark)
 - (a) PRO-RATA: fator = dias_restantes / dias_ciclo quando ha upgrade no meio do ciclo.
 - (b) PACOTES LEGADOS / COMBOS / DESCONTOS: dependentes herdam titular; descontos temporais tem vigencia (vig_ini/vig_fim).
-- (c) NULOS / PENDENTES: COALESCE MSISDN -> 'PENDING_ACTIVATION'; registro sem contrato vigente vai a quarantena (nao p/ fatura).
+- (c) NULOS / PENDENTES: COALESCE MSISDN -> 'PENDING_ACTIVATION'; registro sem contrato vigente vai a quarentena (nao p/ fatura).
 - (d) ANOMALIA (Z-Score): particao por MSISDN, z = (valor - media)/desvio; |z|>3 => flag_anomalia.
 
 ## 4. Fechamento do ciclo (GOLD -> acao)
@@ -29,15 +29,13 @@ A PoC provou o conceito (CDR -> LEFT JOIN contrato/tarifa -> BLOQUEAR_FATURAMENT
 - Ticket automatico: abre chamado na equipe de IT/Provisioning via API (Jira/ServiceNow) com o resumo da causa.
 
 ## 5. Auditabilidade (defesa p/ Anatel)
-Cada CDR tem linhagem imutavel do gerador (antena) ate a fatura. Logs de qualidade e decisoees ficam em store append-only (nao sobrescreve) — e a base de devolucao em dobro da Anatel (MCom 2026) e atendida automaticamente quando o risco e confirmado.
+Cada CDR tem linhagem imutavel do gerador (antena) ate a fatura. Logs de qualidade e decisoes ficam em store append-only (nao sobrescreve) — e a base de devolucao em dobro da Anatel (MCom 2026) e atendida automaticamente quando o risco e confirmado.
 
 ## 6. Resultado de negocio
-- Cobranca indevida barrada ANTES da emissao (ao contrario do caso TIM 2026: R$ 60 mi/5 anos pos-facto).
+- Cobrança indevida barrada ANTES da emissão (ao contrário do caso TIM 2026, em que a cobrança indevida só foi identificada depois da fatura sair).
 - Escala: bilhoes de CDR/dia em Delta + Flink.
-- Menos queixas (Anatel tem 900 mil so de cobranca indevida) => menos custo de ouvidoria e risco regulatório.
+- Menos queixas por cobrança indevida => menos custo de ouvidoria e risco regulatório.
 
 ## Fontes do caso (mesmas da PoC)
-- Convergencia Digital — TIM R$ 60 mi indevido 4G: https://convergenciadigital.com.br/telecom/anatel-perdoa-cobranca-indevida-da-tim-que-gerou-receitas-de-r-60-milhoes-no-4g/
-- O Globo — 900 mil queixas cobranca indevida Anatel: https://oglobo.globo.com/economia/defesa-do-consumidor/anatel-tem-mais-de-900-mil-queixas-por-cobranca-indevida-em-servicos-de-telecomunicacoes-22172787
-- Teletime — reclamações +6,91% 2025: https://teletime.com.br/19/03/2026/reclamacoes-anatel-2025/
+- Convergência Digital — Anatel decide sobre cobrança indevida da TIM no 4G: https://convergenciadigital.com.br/telecom/anatel-perdoa-cobranca-indevida-da-tim-que-gerou-receitas-de-r-60-milhoes-no-4g/
 - Anatel — devolucao em dobro: https://www.gov.br/mcom/pt-br/noticias/anatel-divulga-informacoes-relativas-a-base-de-dados-do-controle-das-devolucoes-de-cobranca-indevida-aos-consumidores-1
